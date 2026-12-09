@@ -1,0 +1,14 @@
+playwright
+data - json
+pageObjects - login,dashboard,yourOrders,orderDetail
+util - apiBase - getToken, createOrder
+conftest - pytest_addoption, loadUsers, setup
+url - https://rahulshettyacademy.com/client
+
+
+selenium
+data - json
+pageObjects - login,shop,checkout_confirm
+util - apiBase - getToken, createOrder
+conftest - pytest_addoption, setup, pytest_runtest_makereport
+url - https://rahulshettyacademy.com/loginpagePractise/
