@@ -24,3 +24,5 @@ build/
 
 report/
 assets/
+allure-report/
+allure-results/
