@@ -21,6 +21,10 @@ def browserInstance(request):
 
     if browser == "chrome":
         options = webdriver.ChromeOptions()
+        prefs = {
+            "profile.password_manager_leak_detection": False,  # 核心：禁用泄露检测
+        }
+        options.add_experimental_option("prefs", prefs)
 
         # Linux Jenkins Docker 环境使用 Headless 模式
         if os.path.exists("/usr/bin/chromium"):
@@ -37,7 +41,8 @@ def browserInstance(request):
         else:
             # 本地 Mac 等环境
             options.add_argument("--start-maximized")
-            driver = webdriver.Chrome(options=options)
+            service_obj = Service("/Users/zhangdong/Downloads/chromedriver-mac-arm64/chromedriver")
+            driver = webdriver.Chrome(options=options,service=service_obj)
 
     elif browser == "firefox":
         options = webdriver.FirefoxOptions()
