@@ -3,30 +3,58 @@ import os
 import allure
 import pytest
 from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
 
 
 def pytest_addoption(parser):
-    parser.addoption("--browser_name", action="store", default="chrome", help="select browser")
+    parser.addoption(
+        "--browser_name",
+        action="store",
+        default="chrome",
+        help="select browser"
+    )
+
 
 @pytest.fixture
 def browserInstance(request):
     browser = request.config.getoption("--browser_name")
+
     if browser == "chrome":
         options = webdriver.ChromeOptions()
-        options.add_argument("start-maximized")
-        driver = webdriver.Chrome(options=options)
+
+        # Linux Jenkins Docker 环境使用 Headless 模式
+        if os.path.exists("/usr/bin/chromium"):
+            options.binary_location = "/usr/bin/chromium"
+            options.add_argument("--headless=new")
+            options.add_argument("--no-sandbox")
+            options.add_argument("--disable-dev-shm-usage")
+
+            service = Service("/usr/bin/chromedriver")
+            driver = webdriver.Chrome(
+                service=service,
+                options=options
+            )
+        else:
+            # 本地 Mac 等环境
+            options.add_argument("--start-maximized")
+            driver = webdriver.Chrome(options=options)
+
     elif browser == "firefox":
         options = webdriver.FirefoxOptions()
-        options.add_argument("headless")
+        options.add_argument("--headless")
         driver = webdriver.Firefox(options=options)
 
-    #隐式等待 implicitlyWait
+    else:
+        raise ValueError(f"Unsupported browser: {browser}")
+
     driver.implicitly_wait(5)
     driver.get("https://rahulshettyacademy.com/loginpagePractise/")
 
-    yield driver
-
-    driver.close()
+    try:
+        yield driver
+    finally:
+        # 完整关闭浏览器及其相关进程
+        driver.quit()
 
 
 # pytest hook: 获取测试执行结果
@@ -37,14 +65,11 @@ def pytest_runtest_makereport(item, call):
 
     # 只处理测试用例执行阶段的失败
     if report.when == "call" and report.failed:
-
         driver = item.funcargs.get("browserInstance")
 
         if driver:
-            # 截取当前浏览器页面
             screenshot = driver.get_screenshot_as_png()
 
-            # 将截图添加到 Allure Report
             allure.attach(
                 screenshot,
                 name="Failed Screenshot",
